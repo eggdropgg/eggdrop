@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#4D5B5E"><title>EggDrop Lobby</title>
+<link rel="icon" href="./assets/egg-logo.png"><link rel="stylesheet" href="./style.css"></head>
+<body>
+<section id="loading" aria-label="Connecting to EggDrop">
+  <div class="loader-center"><img id="poster" src="./assets/egg-logo.png" alt="Fried egg"><canvas id="egg-loop" width="180" height="180" hidden aria-hidden="true"></canvas>
+  <video id="movie" src="./assets/egg-loading.mp4" muted playsinline autoplay loop hidden></video>
+  <div class="load-note"><p id="load-text" role="status"></p><button id="retry" hidden>Try again</button></div></div>
+</section>
+<div id="shell" hidden>
+  <aside class="rail rail-left" aria-label="Left advertisement space">Ad<br>banner</aside>
+  <aside class="rail rail-right" aria-label="Right advertisement space">Ad<br>banner</aside>
+  <main>
+    <header id="directory-head"><h1><img class="logo" src="./assets/egg-logo.png" alt="">EggDrop Lobby</h1>
+      <div class="subbar"><button class="profile" data-edit></button><div class="actions"><button id="join-code">Join with code</button><button id="create" class="gold">Create room</button></div></div>
+    </header>
+    <header id="room-head" hidden><img class="logo" src="./assets/egg-logo.png" alt="EggDrop"><button class="profile" data-edit></button><button id="leave">Leave room</button></header>
+    <section class="card directory" id="directory"><div class="listing titles"><span>Host</span><span>Players</span><span>Join</span></div>
+      <div id="list"></div><p id="empty">No public rooms yet. Create one to play.</p></section>
+    <section class="card" id="waiting" hidden><div class="room-row titles"><span>Players</span><span>Readiness</span></div><div id="seats"></div>
+      <footer><button class="link" id="copy">↗&nbsp; Copy invite link</button><label id="privacy"><input id="private" type="checkbox"> Make room private</label>
+      <button id="primary" class="gold"></button></footer></section>
+    <section class="card game" id="match" hidden><div class="hud"><strong id="round"></strong><time id="clock"></time><button id="quit">Quit</button></div>
+      <div class="arena"><canvas id="board" width="872" height="616" aria-label="Strawberry Garden arena"></canvas>
+      <div id="overlay" hidden><div><strong id="cue"></strong><div id="result-actions" hidden><button id="replay" class="gold">Replay game</button> <button id="result-quit">Quit</button></div></div></div></div>
+      <div id="stats"></div><div class="pad"><button data-dir="LEFT" aria-label="Left">←</button><button data-dir="UP" aria-label="Up">↑</button><button data-dir="DOWN" aria-label="Down">↓</button><button data-dir="RIGHT" aria-label="Right">→</button><button id="drop" class="gold">Drop egg</button></div>
+    </section>
+    <section class="card chat" id="chat-card" hidden aria-label="Room chat"><div id="log" role="log" aria-live="polite"></div><form id="chat"><input id="chat-text" maxlength="240" autocomplete="off" aria-label="Player chat" placeholder="Player chat"><button class="link" type="submit">Send</button></form></section>
+    <p id="notice" role="status"></p>
+  </main>
+</div>
+<dialog id="dialog"><form id="dialog-form"><h2 id="dialog-title"></h2><label id="dialog-label" for="dialog-value"></label><input id="dialog-value" required autocomplete="off"><div class="actions"><button id="cancel" type="button">Cancel</button><button class="gold" id="submit"></button></div></form></dialog>
+<script src="./vendor/colyseus.js"></script><script type="module" src="./js/main.js"></script>
+</body></html>
