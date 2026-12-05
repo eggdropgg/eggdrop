@@ -1,12 +1,17 @@
-export function bindInput(current) {
+export function bindInput(current, controls) {
   const keys={ArrowUp:'UP',KeyW:'UP',ArrowDown:'DOWN',KeyS:'DOWN',ArrowLeft:'LEFT',KeyA:'LEFT',ArrowRight:'RIGHT',KeyD:'RIGHT',Space:'DROP_EGG'};
   let held=null;
-  const send=(action,pressed)=>current()?.send('input',{action,pressed});
-  function stop(){if(held)send(held.action,false);held=null}
+
+  function stop(){
+    if(held)controls.change(null);
+    held=null;
+
+  }
   function press(id,action){
     if(!current())return;
-    if(action==='DROP_EGG'){send(action,true);return}
-    stop();held={id,action};send(action,true);
+    if(action==='DROP_EGG'){controls.egg();return}
+    held={id,action};
+    controls.change(action);
   }
   addEventListener('keydown',e=>{
     if(!keys[e.code]||!current()||(e.target.closest('input,textarea,dialog,[contenteditable=true]')||(e.code==='Space'&&e.target.closest('button'))))return;

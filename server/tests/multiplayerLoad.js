@@ -40,16 +40,19 @@ async function main() {
   await until(()=>connections.every(r=>r.state.phase==='playing'),'all matches');
   for (const room of connections) {
     const p=room.state.players.get(room.sessionId);
-    room.send('input',{action:p.x===0?'RIGHT':'LEFT',pressed:true});
+    room.send('control',{action:p.x===0?'RIGHT':'LEFT',ms:50,round:room.state.round,seq:1});
   }
   await until(()=>connections.every(r=>r.state.players.get(r.sessionId).stepTicks>0),'movement');
   for (const room of connections) {
     const p=room.state.players.get(room.sessionId);
-    room.send('input',{action:[0,3].includes(p.seat)?'RIGHT':'LEFT',pressed:false});
-    room.send('input',{action:'DROP_EGG',pressed:true});
+    room.send('control',{action:'DROP_EGG',ms:0,round:room.state.round,seq:2});
   }
   await until(()=>connections.every(r=>r.state.eggs.size>0),'eggs');
-  await until(()=>connections.every(r=>r.state.phase==='results'),'blast elimination');
+  await until(()=>connections.every(r=>r.state.players.get(r.sessionId).recoverAt>0),'knockdown');
+  await until(()=>connections.every(r=>{
+    const p=r.state.players.get(r.sessionId);
+    return p.alive && !p.recoverAt && r.state.phase==='playing';
+  }),'recovery');
   console.log(count+' rooms, '+connections.length+' simultaneous WebSocket players passed.');
 }
 main().catch(err=>{console.error(err);process.exitCode=1}).finally(async()=>{

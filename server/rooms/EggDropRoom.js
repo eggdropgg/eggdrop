@@ -50,10 +50,11 @@ class EggDropRoom extends Room {
       const s=this.state, id=client.sessionId, p=s.players.get(id);
       if (!p || !this.allow(id,'messages',100,1000)) return;
       const error = message => client.send('notice',message);
+      if(type==='control'){this.sim.enqueue(id,data);return}
       if (type === 'input') {
         if (!data || typeof data.pressed !== 'boolean' ||
             !(Object.hasOwn(VECTORS,data.action) || data.action === 'DROP_EGG')) return;
-        this.sim.input(id,data.action,data.pressed);
+        this.sim.input(id,data.action,data.pressed,data.fromStep);
         return;
       }
       if (type === 'chat') {
@@ -111,7 +112,6 @@ class EggDropRoom extends Room {
           this.publish(); break;
         }
         case 'start':
-          if (s.players.size<2) return error('At least two chickens are needed.');
           if ([...s.players].some(([key,v])=>key!==id&&!v.bot&&!v.ready))
             return error('Every guest must be ready.');
           this.sim.reset(); this.log('system','Round '+s.round+' is starting.');

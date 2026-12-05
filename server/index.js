@@ -13,7 +13,7 @@ const gameServer = new Server({
 });
 gameServer.define('lobby', LobbyRoom);
 gameServer.define('eggdrop', EggDropRoom).enableRealtimeListing();
-gameServer.listen(Number(process.env.PORT || 2567), '0.0.0.0').catch(err => {
+gameServer.listen(Number(process.env.PORT || 2567), process.env.EGGDROP_BIND || '0.0.0.0').catch(err => {
   console.error(err);
   process.exitCode = 1;
 });

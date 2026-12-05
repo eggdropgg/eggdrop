@@ -1,6 +1,7 @@
 import { browse,createGame,joinGame } from './network.js';
 import { Motion } from './interpolate.js';
 import { draw,scene } from './renderer.js';
+import { LocalControls } from './local-controls.js';
 import { bindInput } from './input.js';
 import { SERVER_URL } from './config.js';
 
@@ -11,7 +12,9 @@ let game=null,lobby=null,picture=null,rosterKey='',joining=false,attempt=0,round
 let directoryRows=[],dialogMode='',editReturn=null;
 let name=localStorage.getItem('eggdrop-name')||'weepforsheep#'+(1000+crypto.getRandomValues(new Uint32Array(1))[0]%9000);
 let color=localStorage.getItem('eggdrop-color')||'White';
-const stopInput=bindInput(()=>['playing','suddenDeath'].includes(game?.state.phase)?game:null);
+const activeRoom=()=>['playing','suddenDeath'].includes(game?.state.phase)?game:null;
+const controls=new LocalControls(activeRoom);
+const stopInput=bindInput(activeRoom,controls);
 function notice(text){$('notice').textContent=text}
 function el(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=text;return e}
 function button(label,cls,click){const b=el('button',cls,label);b.type='button';b.onclick=click;return b}
@@ -163,8 +166,8 @@ function renderSeats(s,host){
   }
   $('privacy').hidden=!host;$('private').checked=s.private;
   const ready=s.players.get(self)?.ready;
-  $('primary').textContent=host?'Start game':ready?'Ready ✓':'I’m ready';
-  $('primary').disabled=host&&(entries.length<2||entries.some(([id,p])=>id!==self&&!p.bot&&!p.ready));
+  $('primary').textContent=host?(entries.length===1?'Start solo game':'Start game'):ready?'Ready ✓':'I’m ready';
+  $('primary').disabled=host&&entries.length>1&&entries.some(([id,p])=>id!==self&&!p.bot&&!p.ready);
 }
 let sound,previousEggs=new Set(),previousBlast=false,previousAlive=true,previousPhase='';
 function activateAudio(){try{sound??=new AudioContext();sound.resume().catch(()=>{})}catch{}}
@@ -184,26 +187,34 @@ function updateRoom(){
   $('waiting').hidden=!waiting;$('match').hidden=waiting;
   if(waiting){renderSeats(s,host);picture=null;return}
   const key=game.roomId+':'+s.round;
-  if(key!==roundKey){roundKey=key;lastTick=0;previousEggs.clear();previousBlast=false;previousAlive=true;previousPhase='';rosterKey='';notice('')}
+  if(key!==roundKey){stopInput();controls.reset();roundKey=key;lastTick=0;previousEggs.clear();previousBlast=false;previousAlive=true;previousPhase='';rosterKey='';notice('')}
   motion.receive(s);picture=scene(s);lastTick=s.tick;
   const eggs=new Set([...s.eggs.values()].filter(e=>e.owner===self).map(e=>e.tile+':'+e.due));
   if([...eggs].some(id=>!previousEggs.has(id)))tone(520,245,.11);
   const blast=Math.max(0,...s.blasts.values());if(blast&&blast!==previousBlast)tone(210,45,.2);
+  if(p.recoverAt)stopInput();
   if(previousAlive&&!p.alive){stopInput();tone(440,145,.34)}
   if(previousPhase==='countdown'&&s.phase==='playing')tone(880,880,.19);
   previousEggs=eggs;previousBlast=blast;previousAlive=p.alive;previousPhase=s.phase;
   $('round').textContent='Strawberry Garden • Round '+s.round;
   const seconds=Math.ceil(Math.max(0,s.endsAt-Math.max(s.startAt,s.tick))/20);
   $('clock').textContent=s.phase==='suddenDeath'?'Sudden death':Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0');
-  $('stats').textContent=p.color+' chicken · '+[...s.players.values()].filter(v=>v.alive).length+' standing · '+(p.alive?
-    'Speed '+Math.round(100*(1+.10*p.feathers)*(1+.05*(p.range-1)))+'% / Eggs '+p.capacity+' / Range '+p.range:
-    s.phase==='results'?'Knocked out':s.tick<p.ghostAt?'Ghost in '+Math.ceil((p.ghostAt-s.tick)/20)+'s':'Ghost · movement only');
+  $('stats').textContent=p.color+' chicken · '+[...s.players.values()].filter(v=>v.alive).length+' in play · '+(p.recoverAt?'Recovering':p.alive?
+    'Speed '+Math.round(100*(1+.05*(p.feathers+p.range-1)))+'% / Eggs '+p.capacity+' / Range '+p.range:
+    s.phase==='results'?'Knocked out':'Ghost · movement only');
   $('overlay').hidden=!['countdown','results'].includes(s.phase);$('result-actions').hidden=s.phase!=='results';
-  $('replay').hidden=!host;$('drop').disabled=!p.alive;
+  $('replay').hidden=!host;$('drop').disabled=!p.alive||Boolean(p.recoverAt);
   $('cue').textContent=s.phase==='countdown'?Math.max(1,Math.ceil((s.startAt-s.tick)/20)):
-    s.winner?(s.players.get(s.winner)?.name||'Chicken')+' wins!':'It’s a draw!';
+    s.winner?(s.players.get(s.winner)?.name||'Chicken')+' wins!':s.solo?'You were knocked out!':'It’s a draw!';
 }
 function frame(now){
+  if(activeRoom() && picture){
+    controls.frame(now);
+    const p=game.state.players.get(game.sessionId);
+    motion.localPosition=p?controls.sample(p,game.state,now):null;
+    motion.localFacing=controls.direction;
+    motion.previewEggs=controls.previewEggs;
+  }else {motion.localPosition=null;motion.previewEggs=[];}
   if(game&&picture&&!$('match').hidden)draw($('board'),picture,game.sessionId,motion,game.state.phase==='results'?lastTick:motion.time(now));
   requestAnimationFrame(frame);
 }

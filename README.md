@@ -14,8 +14,8 @@ The browser client and Node.js server in this folder work together. The five wir
    ```
 
 3. In another terminal opened in the folder containing this README, run `python3 -m http.server 8000 --directory client`. This serves the plain files directly.
-4. Open http://localhost:8000 in your browser. Create a room. Add a bot to play alone or open the invite link in a second tab. Every human guest must select **I’m ready** before the host can start.
-5. Move with the arrow keys or WASD. Tap for one tile or hold to continue. Press Space to drop an egg. Touch controls appear on touch-first devices.
+4. Open http://localhost:8000 in your browser. Create a room. Click **Start solo game** to play alone or open the invite link in a second tab. Every human guest must select **I’m ready** before the host can start.
+5. Move with the arrow keys or WASD. Hold to walk, release to stop in place, or press a new direction to turn. Press Space to drop an egg. Touch controls appear on touch-first devices.
 
 ## Publish on Render and GitHub Pages
 
@@ -48,7 +48,7 @@ The loader retries a waking server and offers a manual retry. A missing producti
 
 Public waiting rooms show the host and occupied seats, including bots. Private waiting rooms can be joined by code or invite. Each of the four seats has its own color. Changing a name works in a waiting room or match. Host actions run on the server. If the host leaves, another human inherits the role. Room chat and the last 60 log entries are scoped to that game room.
 
-Each room advances in 50 ms simulation ticks, with a three-second start countdown. The client sends controls only. Eggs explode after 60 ticks, can trigger each other, stop at rocks, and destroy the first hay bale in their path. A new chicken starts with one egg and one tile of reach. Feather tiles boost speed, egg tiles add capacity and corn tiles add reach and a speed bonus. Power-ups reset each round. At two minutes, falling blocks begin sudden death. A knockout lasts three seconds before a surviving match allows ghost movement. Ghosts cannot lay eggs. A deciding hit immediately ends the round. Replay returns the group to its waiting room.
+Each room advances in 50 ms simulation ticks, with a three-second start countdown. The client sends controls only. Eggs explode after 60 ticks, can trigger each other, stop at rocks, and destroy the first hay bale in their path. A new chicken starts with one egg and one tile of reach. Each feather adds 5% of base speed, egg tiles add capacity and corn tiles add reach and a speed bonus. Power-ups reset each round. At two minutes, falling blocks begin sudden death. A blast knocks a chicken down for five seconds. It recovers on its tile unless another blast hits it or a standing opponent enters its tile. Falling blocks eliminate immediately. Ghosts cannot lay eggs. A deciding hit immediately ends the round. Replay returns the group to its waiting room.
 
 ## Run the multiplayer check
 

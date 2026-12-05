@@ -101,7 +101,7 @@ function boardArt(g,game,you,motion,time){
  for(const [key,k] of Object.entries(game.items)){const x=10+key%13*32,y=10+Math.floor(key/13)*32;box(g,x+6,y+6,20,20,6,'#85b3a1');box(g,x+6,y+4,20,20,6,['#e3f6eb','#fff2cf','#fff0cd'][k]);pict(g,x+9,y+7,k)}
  if(game.warn!=null){let x=10+game.warn%13*32,y=10+Math.floor(game.warn/13)*32;box(g,x,y,32,32,4,'#f9afab');g.fillStyle='#8b3f58';g.font='bold 21px sans-serif';g.fillText('!',x+12,y+23)}
  drawYolk(g,game);
- for(const e of game.eggs){
+ for(const e of game.eggs.concat(motion.previewEggs||[])){
   const x=10+e.x*32,y=10+e.y*32,elapsed=3000-(e.at-game.now);
   const phase=elapsed/520+Math.max(0,elapsed-2350)/510;
   const hop=Math.abs(Math.sin(phase*Math.PI));
@@ -109,16 +109,26 @@ function boardArt(g,game,you,motion,time){
   g.save();g.translate(x+16,y+26-hop*4.5);g.rotate(Math.sin(phase*Math.PI*2)*.055);
   g.scale(1.045-hop*.045,.92+hop*.08);pict(g,-10,-20,1,20);g.restore()
  }
- for(const p of [...game.birds].sort((a,b)=>Number(a.alive)-Number(b.alive))){if(p.absent)continue;const [px,py,phase=1,face]=motion.sample(p.id,p,time),x=10+px*32,y=10+py*32;oval(g,x+16,y+27,10,2.3,'#629a8155');const remaining=(p.ghostAt||0)-game.now;
-  if(!p.alive&&remaining>0&&knockouts[p.i]){
-   drawKnockout(g,p,10+(p.px??p.x)*32,10+(p.py??p.y)*32);
-   continue;
+ for(const p of [...game.birds].sort((a,b)=>Number(a.alive)-Number(b.alive))){if(p.absent)continue;const sample=motion.sample(p.id,p,p.id === you ? motion.localTime(time) : time);const [px,py]=p.id===you && motion.localPosition?motion.localPosition:sample;
+  const face=sample[3],phase=p.bot?sample[2]:((px+py)%1+1)%1,x=10+px*32,y=10+py*32;oval(g,x+16,y+27,10,2.3,'#629a8155');
+  const previous=motion.drawnPositions.get(p.id);
+  const walking=(p.id!==you || Boolean(motion.localFacing)) && previous && !previous.down && (Math.abs(px-previous.x)+Math.abs(py-previous.y)>0.00001);
+  motion.drawnPositions.set(p.id,{x:px,y:py,down:Boolean(p.recoverAt)});
+  if(p.recoverAt && knockouts[p.i]){
+    g.save();
+    // Integrate frequency over time so the pulse accelerates without phase jumps.
+    const elapsed=Math.max(0,Math.min(5,5-(p.recoverAt-game.now)/1000));
+    const cycles=0.6*elapsed+0.24*elapsed*elapsed;
+    g.globalAlpha=0.7+0.3*Math.cos(2*Math.PI*cycles);
+    drawKnockout(g,p,10+p.x*32,10+p.y*32);
+    g.restore();
+    continue;
   }
-  const stride=p.alive&&phase>0&&phase<1?Math.sin(phase*Math.PI*2):0;
+  const stride=walking && p.alive ? Math.sin(phase*Math.PI*2) : 0;
   const lift=Math.abs(stride);
   g.save();g.translate(x+16,y+28-2.6*lift);
   g.rotate(stride*.105);g.scale(1-.035*lift,1+.045*lift);
-  chicken(g,-16,-28,p.i,FACES[face],!p.alive);g.restore();
+  chicken(g,-16,-28,p.i,FACES[(p.id===you && motion.localFacing)||face],!p.alive);g.restore();
   if(p.id===you){g.save();g.translate(x+16,y+1);shape(g,'M-3 -2 L3 -2 L0 2Z','#394f55');g.restore()}
  }}
 
@@ -132,7 +142,7 @@ export function scene(state){
  }
  return {grid:[...state.board].map(c=>({'.':0,'#':1,H:2,C:3})[c]),warn:state.warning<0?null:state.warning,
   items,bursts,eggs:[...state.eggs.values()].map(e=>({x:e.tile%13,y:Math.floor(e.tile/13),at:e.due*50})),
-  birds:[...state.players].map(([id,p])=>({id,i:COLORS[p.color],face:p.face,x:p.x,y:p.y,alive:p.alive,ghostAt:p.ghostAt*50}))};
+  birds:[...state.players].map(([id,p])=>({id,bot:p.bot,i:COLORS[p.color],face:p.face,x:p.x,y:p.y,alive:p.alive,recoverAt:p.recoverAt*50}))};
 }
 export function draw(canvas,game,you,motion,time){
  game.now=time*50;boardArt(canvas.getContext('2d'),game,you,motion,time);
